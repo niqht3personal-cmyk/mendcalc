@@ -1,20 +1,33 @@
-yaml
-name: Build mod
-on: [push, workflow_dispatch]
+name: Build MendCalc
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+          java-version: '21'
+      - name: Set up Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.8.0
-      - run: gradle build
-      - uses: actions/upload-artifact@v6
+          gradle-version: '9.2.1'
+      - name: Build mod
+        run: gradle build --no-daemon
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
-          name: mendcalc-jar
+          name: MendCalc-Fabric-1.21.11
           path: build/libs/*.jar
+          if-no-files-found: error
