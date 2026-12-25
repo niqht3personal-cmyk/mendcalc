@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "mendcalc",
+  "version": "${version}",
+  "name": "MendCalc",
+  "description": "Estimates how many Bottle o' Enchanting items are needed to fully mend each armor piece.",
+  "authors": ["MendCalc"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.mendcalc.MendCalcClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
