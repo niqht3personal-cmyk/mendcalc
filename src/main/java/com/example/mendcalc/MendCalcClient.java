@@ -2,17 +2,19 @@ package com.example.mendcalc;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.item.ArmorItem;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.EquippableComponent;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 public class MendCalcClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        // Add the estimate directly to the tooltip when the player hovers over armor.
-        // This reads the hovered ItemStack and does not access the player's armor inventory.
+        // Read only the item whose tooltip is being shown; no armor inventory lookup is used.
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
-            if (!(stack.getItem() instanceof ArmorItem) || !stack.isDamageable()) {
+            EquippableComponent equippable = stack.get(DataComponentTypes.EQUIPPABLE);
+            if (equippable == null || !isArmorSlot(equippable.slot()) || !stack.isDamageable()) {
                 return;
             }
 
@@ -37,6 +39,13 @@ public class MendCalcClient implements ClientModInitializer {
             lines.add(Text.literal("§7Average: §a" + averageBottles + " bottles"));
             lines.add(Text.literal("§8Assumes this armor piece receives all Mending XP."));
         });
+    }
+
+    private static boolean isArmorSlot(EquipmentSlot slot) {
+        return slot == EquipmentSlot.FEET
+            || slot == EquipmentSlot.LEGS
+            || slot == EquipmentSlot.CHEST
+            || slot == EquipmentSlot.HEAD;
     }
 
     private static int ceilDiv(int value, int divisor) {
