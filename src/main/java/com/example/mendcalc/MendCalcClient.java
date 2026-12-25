@@ -25,7 +25,7 @@ public class MendCalcClient implements ClientModInitializer {
         if (client.player == null) return;
 
         var player = client.player;
-        // Armor inventory order: boots, leggings, chestplate, helmet.
+        // Armor slot order: boots, leggings, chestplate, helmet.
         String[] names = {"Boots", "Leggings", "Chestplate", "Helmet"};
         int totalDamage = 0;
         int totalAverageBottles = 0;
@@ -34,7 +34,7 @@ public class MendCalcClient implements ClientModInitializer {
         player.sendMessage(Text.literal("§7Assumes this is the only damaged Mending item receiving XP."), false);
 
         for (int i = 0; i < 4; i++) {
-            ItemStack stack = player.getInventory().armor.get(i);
+            ItemStack stack = player.getInventory().getArmorStack(i);
             if (stack.isEmpty() || !stack.isDamageable()) {
                 player.sendMessage(Text.literal("§8" + names[i] + ": empty / not damageable"), false);
                 continue;
