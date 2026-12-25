@@ -1,71 +1,42 @@
 package com.example.mendcalc;
 
-import com.mojang.brigadier.Command;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
-import net.minecraft.client.MinecraftClient;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 public class MendCalcClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommandManager.literal("mendcalc")
-                .executes(context -> {
-                    calculateAndPrint();
-                    return Command.SINGLE_SUCCESS;
-                }))
-        );
-    }
-
-    private static void calculateAndPrint() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
-
-        var player = client.player;
-        // Armor slot order: boots, leggings, chestplate, helmet.
-        String[] names = {"Boots", "Leggings", "Chestplate", "Helmet"};
-        int totalDamage = 0;
-        int totalAverageBottles = 0;
-
-        player.sendMessage(Text.literal("§6§l[MendCalc] Bottle o' Enchanting estimate"), false);
-        player.sendMessage(Text.literal("§7Assumes this is the only damaged Mending item receiving XP."), false);
-
-        for (int i = 0; i < 4; i++) {
-            ItemStack stack = player.getInventory().getArmorStack(i);
-            if (stack.isEmpty() || !stack.isDamageable()) {
-                player.sendMessage(Text.literal("§8" + names[i] + ": empty / not damageable"), false);
-                continue;
+        // Add the estimate directly to the tooltip when the player hovers over armor.
+        // This reads the hovered ItemStack and does not access the player's armor inventory.
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (!(stack.getItem() instanceof ArmorItem) || !stack.isDamageable()) {
+                return;
             }
 
             int missingDurability = stack.getDamage();
-            int remaining = stack.getMaxDamage() - missingDurability;
+            int maxDurability = stack.getMaxDamage();
+            int remainingDurability = maxDurability - missingDurability;
+
+            lines.add(Text.literal("§6[MendCalc] Bottle o' Enchanting estimate"));
+
             if (missingDurability <= 0) {
-                player.sendMessage(Text.literal("§a" + names[i] + ": already fully repaired"), false);
-                continue;
+                lines.add(Text.literal("§aAlready fully repaired"));
+                return;
             }
 
-            // One XP point repairs 2 durability. A bottle gives 3-11 XP (average 7).
-            int minBottles = ceilDiv(missingDurability, 22);
+            // One XP point repairs 2 durability. A Bottle o' Enchanting gives 3-11 XP.
+            int minimumBottles = ceilDiv(missingDurability, 22);
             int averageBottles = ceilDiv(missingDurability, 14);
-            int maxBottles = ceilDiv(missingDurability, 6);
-            totalDamage += missingDurability;
-            totalAverageBottles += averageBottles;
+            int maximumBottles = ceilDiv(missingDurability, 6);
 
-            player.sendMessage(Text.literal(String.format(
-                "§e%s §7(%d/%d durability left): §b%d-%d bottles §7(avg. §a%d§7)",
-                names[i], remaining, stack.getMaxDamage(), minBottles, maxBottles, averageBottles
-            )), false);
-        }
-
-        if (totalDamage > 0) {
-            player.sendMessage(Text.literal("§6Average if mending each piece separately: " + totalAverageBottles + " bottles"), false);
-            player.sendMessage(Text.literal("§7With multiple damaged Mending pieces equipped, XP is shared randomly; actual per-piece counts can differ."), false);
-        } else {
-            player.sendMessage(Text.literal("§aAll equipped armor is already at full durability."), false);
-        }
+            lines.add(Text.literal("§7Durability left: §f" + remainingDurability + "/" + maxDurability));
+            lines.add(Text.literal("§7Estimated bottles: §b" + minimumBottles + "-" + maximumBottles));
+            lines.add(Text.literal("§7Average: §a" + averageBottles + " bottles"));
+            lines.add(Text.literal("§8Assumes this armor piece receives all Mending XP."));
+        });
     }
 
     private static int ceilDiv(int value, int divisor) {
